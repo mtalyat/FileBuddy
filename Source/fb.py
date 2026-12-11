@@ -904,7 +904,6 @@ def main(args):
             return 1
 
         # search all files and directories by walking through them
-        results_names = list()
         results_contents = dict()
         results_count = 0
         for root, dirs, files in os.walk(directory):
@@ -919,25 +918,6 @@ def main(args):
 
             # print the root directory being searched
             print_info(f'Searching "{root}"')
-
-            # search directory names if namePattern is specified
-            if namePattern:
-                for dir in dirs:
-                    # ignore hidden directories if hidden flag is not set
-                    if not hidden and dir.startswith('.'):
-                        continue
-
-                    # search the name
-                    match_obj = re.search(namePattern, dir)
-                    if match_obj:
-                        # add to results
-                        raw_value = display_path(f'{root}/{dir}', is_dir=True)
-                        results_names.append(raw_value)
-                        # print the directory name with match highlighted
-                        before, match_text, after = split_match(match_obj)
-                        parent_path = display_path(root)
-                        parent_prefix = '' if parent_path in ('', '.') else f'{parent_path}/'
-                        print_output(f'{parent_prefix}{before}{{}}{after}/', match_text, raw_value=raw_value, match_obj=match_obj, apply_format=False)
 
             eligible_files: list[tuple[str, str]] = []
             for file in files:
@@ -970,17 +950,6 @@ def main(args):
             for file, full_path in eligible_files:
                 printedFileName = False
                 printed_line_numbers: set[int] = set()
-
-                if namePattern:
-                    match_obj = re.search(namePattern, file)
-                    if match_obj:
-                        display_full_path = display_path(full_path)
-                        results_names.append(display_full_path)
-                        before, match_text, after = split_match(match_obj)
-                        parent_path = display_path(root)
-                        parent_prefix = '' if parent_path in ('', '.') else f'{parent_path}/'
-                        print_output(f'{parent_prefix}{before}{{}}{after}', match_text, raw_value=display_full_path, match_obj=match_obj, apply_format=False)
-                        printedFileName = True
 
                 hits = 0
                 if contentPattern:
@@ -1172,9 +1141,18 @@ def main(args):
             if not recursive:
                 break
         # Add to summary table and hits table
-        tables.append(('Summary', {'Directories Searched': results_count, 'Directories Found': len(results_contents), 'Files Found': len(results_names), 'Hits Found': sum(results_contents.values())}))
-        # Remove any hits with zero count
         results_contents = {k: v for k, v in results_contents.items() if v > 0}
+        directories_with_hits = {
+            path.rsplit('/', 1)[0] if '/' in path else '.'
+            for path in results_contents.keys()
+        }
+        tables.append(('Summary', {
+            'Directories Searched': results_count,
+            'Directories Found': len(directories_with_hits),
+            'Files Found': len(results_contents),
+            'Hits Found': sum(results_contents.values())
+        }))
+        # Remove any hits with zero count
         tables.append(('Hits', results_contents))
     elif command == CMD_REPLACE:
         # check options

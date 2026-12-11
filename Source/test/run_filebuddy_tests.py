@@ -199,6 +199,23 @@ def test_search_deduplicates_lines(root: str):
     expect_equal(actual, expected)
 
 
+def test_search_pattern_does_not_emit_directory_paths_without_content_hits(root: str):
+    result = run_fb([
+        "search",
+        r"Hello",
+        "-p",
+        r"folder2",
+        "-d",
+        ".",
+        "-r",
+        "-o",
+        "out.txt",
+    ], root)
+    ensure_success(result)
+    actual = normalize_lines(os.path.join(root, "out.txt"))
+    expect_equal(actual, [])
+
+
 def test_list_format_paths(root: str):
     result = run_fb(["list", "-d", ".", "-r", "--format", "($0)", "-o", "out.txt"], root)
     ensure_success(result)
@@ -440,6 +457,7 @@ def main() -> int:
         TestCase("T004b", "extract format emits one line per match", test_extract_format_single_output_per_match),
         TestCase("T005", "search format applies to content", test_search_format_content_only),
         TestCase("T005b", "search emits each matching line once", test_search_deduplicates_lines),
+        TestCase("T005c", "search does not emit directories for -p without content hits", test_search_pattern_does_not_emit_directory_paths_without_content_hits),
         TestCase("T006", "list format applies to paths", test_list_format_paths),
         TestCase("T007", "-o output file excluded", test_output_file_excluded),
         TestCase("T008", "rename with $1 groups", test_rename_groups),
